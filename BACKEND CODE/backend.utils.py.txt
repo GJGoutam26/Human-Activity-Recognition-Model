@@ -1,0 +1,25 @@
+import cv2
+import numpy as np
+from tensorflow.keras.applications.mobilenet_v2 import preprocess_input
+
+IMG_SIZE = 224
+SEQUENCE_LENGTH = 16
+
+def extract_frames(video_path):
+    cap = cv2.VideoCapture(video_path)
+    frames = []
+    
+    while len(frames) < SEQUENCE_LENGTH:
+        ret, frame = cap.read()
+        if not ret:
+            break
+        frame = cv2.resize(frame, (IMG_SIZE, IMG_SIZE))
+        frames.append(frame)
+    
+    cap.release()
+    return frames
+
+def preprocess_frames(frames):
+    frames = np.array(frames)
+    frames = preprocess_input(frames)
+    return np.expand_dims(frames, axis=0)

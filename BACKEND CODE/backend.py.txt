@@ -1,0 +1,39 @@
+import os
+import numpy as np
+import cv2
+from flask import Flask, request, jsonify, render_template
+from tensorflow.keras.models import load_model
+from utils import extract_frames, preprocess_frames
+
+app = Flask(__name__,
+            template_folder="../frontend/templates",
+            static_folder="../frontend/static")
+
+MODEL_PATH = "model/human_activity_model.keras"
+model = load_model(MODEL_PATH)
+
+CLASS_NAMES = ["Clapping", "Walking", "Meet and Split", "Sitting", "Standing Still"]
+
+@app.route('/')
+def home():
+    return render_template("index.html")
+
+@app.route('/predict', methods=['POST'])
+def predict():
+    if 'video' not in request.files:
+        return jsonify({"error": "No file uploaded"})
+
+    file = request.files['video']
+    filepath = os.path.join("temp_video.mp4")
+    file.save(filepath)
+
+    frames = extract_frames(filepath)
+    processed_frames = preprocess_frames(frames)
+
+    prediction = model.predict(processed_frames)
+    predicted_class = CLASS_NAMES[np.argmax(prediction)]
+
+    return jsonify({"prediction": predicted_class})
+
+if __name__ == "__main__":
+    app.run(debug=True)
